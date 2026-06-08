@@ -1,0 +1,1 @@
+[{"internalType": "address", "name": "_customTokenAddress", "type": "address"}, {"internalType": "address", "name": "_chainlinkOracle", "type": "address"}, {"internalType": "address", "name": "_chainlinkEurUsdFeed", "type": "address"}]

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TokenSwapperV2 DApp</title>
+    <script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 0; padding: 20px; background-color: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); }
+        h1 { color: #333; text-align: center; }
+        .wallet-info { margin: 20px 0; padding: 15px; background: #f9f9f9; border-radius: 5px; }
+        .button { background: #0078d7; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+        .button:hover { background: #005bb5; }
+        .output { margin-top: 20px; padding: 15px; background: #e9e9e9; border-radius: 5px; }
+        .error { color: red; }
+        #swapForm { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>TokenSwapperV2 DApp</h1>
+        <div class="wallet-info">
+            <p>Conecta tu wallet para interactuar con el contrato</p>
+        </div>
+        <button id="connectWallet" class="button">Conectar Wallet</button>
+        <div id="app" style="display: none;">
+            <h2>Interfaz de Swap Tokens</h2>
+            <div id="contractInfo">
+                <p>Contrato desplegado: <span id="contractAddress">No conectado</span></p>
+            </div>
+            <div id="swapForm">
+                <input type="text" id="tokenAddress" placeholder="Dirección del token a swapppear" disabled>
+                <input type="number" id="amount" placeholder="Cantidad a swapppear" disabled>
+                <button id="swapTokens" class="button" disabled>Swap Tokens</button>
+            </div>
+            <div id="outputMessage" class="output"></div>
+        </div>
+        <script>
+            const ABI = require('./artifacts/TokenSwapperV2.json').abi;
+            const deployedAddress = require('./artifacts/TokenSwapperV2.json').networkData[0].address;
+            let provider;
+            let wallet;
+            let contract;
+            
+            async function connectWallet() {
+                if (window.ethereum) {
+                    provider = new ethers.providers.Web3Provider(window.ethereum);
+                    wallet = provider.getSigner();
+                    
+                    const accounts = await wallet.listAccounts();
+                    const account = accounts[0];
+                    
+                    document.getElementById("connectWallet").style.display = "none";
+                    document.getElementById("app").style.display = "block";
+                    document.getElementById("contractAddress").textContent = deployedAddress;
+                    
+                    contract = new ethers.Contract(deployedAddress, ABI, wallet);
+                    document.getElementById("swapTokens").disabled = false;
+                    document.getElementById("amount").disabled = false;
+                    document.getElementById("swapForm").style.display = "block";
+                    
+                } else {
+                    alert("Por favor, instale MetaMask para conectar tu wallet")
+                }
+            }
+            
+            document.getElementById("connectWallet").addEventListener("click", connectWallet);
+            
+            document.getElementById("swapTokens").addEventListener("click", async () => {
+                try {
+                    const amount = document.getElementById("amount").value;
+                    if (!amount) {
+                        document.getElementById("outputMessage").textContent = "Por favor, ingresa una cantidad";
+                        return;
+                    }
+                    
+                    const tx = await contract.swapTokensForEth(amount);
+                    const receipt = await tx.wait();
+                    document.getElementById("outputMessage").textContent = "Swap exitoso! Transacción confirmada.";
+                    document.getElementById("outputMessage").className = "output";
+                } catch (error) {
+                    document.getElementById("outputMessage").className = "error";
+                    document.getElementById("outputMessage").textContent = `Error al realizar el swap: ${error.message}`;
+                }
+            });
+        </script>
+    </div>
+</body>
+</html>
